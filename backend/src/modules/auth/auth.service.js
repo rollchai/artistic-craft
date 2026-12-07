@@ -1,6 +1,11 @@
 const bcrypt = require("bcrypt");
 const User = require("../users/user.model");
-const { generateJwtToken, generateRefreshtoken } = require("../../utils/jwt");
+const { generateJwtToken } = require("../../utils/jwt");
+const {
+  createRefreshSession,
+  rotateRefreshSession,
+  revokeRefreshSession,
+} = require("./auth-session.service");
 const registeUser = async ({ name, email, password }) => {
   const existingUser = await User.findOne({ email });
   if (existingUser) {
@@ -45,7 +50,7 @@ const loginUser = async ({ email, password }) => {
   user.lastLoginAt = new Date();
   await user.save();
   const accessToken = generateJwtToken(user);
-  const refreshToken = generateRefreshtoken(user);
+  const refreshSession = await createRefreshSession(user._id);
   return {
     user: {
       id: user._id,
@@ -56,11 +61,40 @@ const loginUser = async ({ email, password }) => {
       isEmailVerified: user.isEmailVerified,
     },
     accessToken,
-    refreshToken,
+    refreshToken: refreshSession.refreshToken,
+    expiresIn: refreshSession.expiresIn,
   };
 };
+const refreshUser = async (refreshToken) => {
+  if (!refreshToken) {
+    const error = new Error("refresh token is required");
+    error.statusCode = 401;
+    throw error;
+  }
+  const rotatedSession = await rotateRefreshSession(refreshToken);
+  if (!rotatedSession) {
+    const error = new Error("invalid or expired refresh token");
+    error.statusCode = 401;
+    throw error;
+  }
 
+  // find user assosiated with the redis session
+  const user = await User.findById(rotatedSession.userId);
+  if (!user || user.status !== "active") {
+    await revokeRefreshSession(rotatedSession.userId, rotatedSession.sessionId);
+    const error = new Error("User account is not active");
+    error.statusCode = 403;
+    throw error;
+  }
+  const accessToken = generateJwtToken(user);
+  return {
+    accessToken,
+    refreshToken: rotatedSession.refreshToken,
+    expiresIn: rotatedSession.expiresIn,
+  };
+};
 module.exports = {
   registeUser,
-  loginUser
+  loginUser,
+  refreshUser,
 };

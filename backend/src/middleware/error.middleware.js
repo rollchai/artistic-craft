@@ -1,4 +1,4 @@
-const errorhandler=(error,res,req,next)=>{
+const errorhandler=(error,req,res,next)=>{
     console.error(error)
     const statusCode=error.statusCode || 500;
     return res.status(statusCode).json({

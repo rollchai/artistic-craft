@@ -2,10 +2,10 @@ const express = require("express");
 
 const authController = require("./auth.controller");
 const meController = require("./auth.me.controller");
-const {authenticate,authorize} = require("../../middleware/auth.middleware");
+const { authenticate, authorize } = require("../../middleware/auth.middleware");
 const { registerValidation, loginValidation } = require("./auth.validation");
 const validateRequest = require("../../middleware/validation.middleware");
-const accessController=require("../auth/auth.access.controller")
+const accessController = require("../auth/auth.access.controller");
 const router = express.Router();
 router.post(
   "/register",
@@ -35,4 +35,5 @@ router.get(
   authorize("admin"),
   accessController.adminAcess,
 );
+router.post("/refresh", authController.refresh);
 module.exports = router;

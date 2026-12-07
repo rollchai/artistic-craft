@@ -13,19 +13,6 @@ const generateJwtToken=(user)=>{
         }
     )
 };
-const generateRefreshtoken=(user)=>{
-      return jwt.sign(
-        {
-            sub:user._id.toString(),
-            role:user.role
-        },
-        env.jwt.refreshSecret,
-        {
-            expiresIn:env.jwt.refreshExpiresIn
-        }
-    )
-}
 module.exports={
-    generateJwtToken,
-    generateRefreshtoken
+    generateJwtToken
 }
