@@ -3,6 +3,7 @@ const User = require("../users/user.model");
 const { generateJwtToken } = require("../../utils/jwt");
 const {
   createRefreshSession,
+  getRefreshSession,
   rotateRefreshSession,
   revokeRefreshSession,
 } = require("./auth-session.service");
@@ -93,8 +94,19 @@ const refreshUser = async (refreshToken) => {
     expiresIn: rotatedSession.expiresIn,
   };
 };
+
+const logoutUser=async(refreshToken)=>{
+  if(!refreshToken){
+    return
+  }
+
+  const session=await getRefreshSession(refreshToken)
+  if(session)
+    await revokeRefreshSession(session.userId,session.sessionId)
+}
 module.exports = {
   registeUser,
   loginUser,
   refreshUser,
+  logoutUser
 };
