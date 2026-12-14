@@ -15,7 +15,15 @@ router.post(
 );
 router.post("/login", loginValidation, validateRequest, authController.login);
 
-router.get("/me", authenticate, meController.getCurrentUser);
+router.get("/me", authenticate, (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Authenticated user fetched successfully",
+    data: {
+      user: req.user,
+    },
+  });
+});
 
 router.get(
   "/customer-test",
@@ -36,5 +44,5 @@ router.get(
   accessController.adminAcess,
 );
 router.post("/refresh", authController.refresh);
-router.post("/logout",authController.logout);
+router.post("/logout", authController.logout);
 module.exports = router;
