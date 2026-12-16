@@ -1,5 +1,5 @@
 import api from "./axios";
-import { setAccessToken, clearAccessToken } from "../services/token.service";
+import { setAccessToken, clearAccessToken } from "../service/token.service";
 
 export const registerUser = async (userData) => {
   const response = await api.post("/auth/register", userData);

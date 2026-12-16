@@ -18,6 +18,31 @@ const refreshClient = axios.create({
 })
 let refreshPromise = null;
 
+// Deduplicate concurrent refresh calls (including React StrictMode double-mount)
+export const refreshAccessToken = ({ notifyOnError = false } = {}) => {
+    if (!refreshPromise) {
+        refreshPromise = refreshClient
+            .post("/auth/refresh")
+            .then((response) => {
+                const newAccessToken = response.data.data.accessToken;
+                setAccessToken(newAccessToken);
+                return newAccessToken;
+            })
+            .catch((refreshError) => {
+                clearAccessToken();
+                if (notifyOnError) {
+                    window.dispatchEvent(new Event("auth:session-expired"));
+                }
+                throw refreshError;
+            })
+            .finally(() => {
+                refreshPromise = null;
+            });
+    }
+
+    return refreshPromise;
+};
+
 // attach access token to every API request
 api.interceptors.request.use(
     (config) => {
@@ -48,31 +73,7 @@ api.interceptors.response.use(
         originalRequest._retry = true;
 
         try {
-            if (!refreshPromise) {
-                refreshPromise = refreshClient
-                    .post("/auth/refresh")
-                    .then((response) => {
-                        const newAccessToken =
-                            response.data.data.accessToken;
-
-                        setAccessToken(newAccessToken);
-
-                        return newAccessToken;
-                    })
-                    .catch((refreshError) => {
-                        clearAccessToken();
-                        window.dispatchEvent(
-                            new Event("auth:session-expired")
-                        );
-
-                        throw refreshError;
-                    })
-                    .finally(() => {
-                        refreshPromise = null;
-                    });
-            }
-
-            const newAccessToken = await refreshPromise;
+            const newAccessToken = await refreshAccessToken({ notifyOnError: true });
 
             originalRequest.headers.Authorization =
                 `Bearer ${newAccessToken}`;

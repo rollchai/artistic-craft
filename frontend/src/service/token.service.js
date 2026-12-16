@@ -8,6 +8,6 @@ export const getAccessToken = () => {
     return accesstoken
 }
 
-export const clearAcessToken = () => {
+export const clearAccessToken = () => {
     accesstoken = null
 }
